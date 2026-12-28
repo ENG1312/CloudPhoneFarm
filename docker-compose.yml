@@ -1,0 +1,73 @@
+# CloudPhoneFarm — control plane + dashboard.
+# Emulator hosts run the host agent separately (see docs/HOST_AGENT.md).
+#
+#   cp .env.example .env   # then edit SECRET_KEY, INITIAL_ADMIN_*, AGENT_TOKEN
+#   docker compose up -d --build
+#   open http://localhost:3000
+#
+# Optional: run the agent as a container on a Redroid-capable host (profile "agent"):
+#   docker compose --profile agent up -d agent
+
+name: cloudphonefarm
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: cloudphonefarm/backend:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      SECRET_KEY: ${SECRET_KEY:?Copy .env.example to .env and set SECRET_KEY (openssl rand -hex 48)}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/cpf.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      LOCAL_RUNTIME_ENABLED: ${LOCAL_RUNTIME_ENABLED:-false}
+    volumes:
+      - cpf_data:/data
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health',timeout=4)"]
+      interval: 20s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    image: cloudphonefarm/frontend:local
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+  # Optional: containerised agent for Redroid hosts (uses the host Docker daemon + KVM).
+  # For Android-SDK / AVD hosts install the agent natively: scripts/install-agent.sh
+  agent:
+    profiles: ["agent"]
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    image: cloudphonefarm/agent:local
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      AGENT_TOKEN: ${AGENT_TOKEN:?Set AGENT_TOKEN in .env (same value you register the host with)}
+      AGENT_APPIUM_URL: ${AGENT_APPIUM_URL:-}
+      ADB_SHELL_ALLOWLIST: ${ADB_SHELL_ALLOWLIST:-getprop,dumpsys,pm list,pm path,settings get,wm,am start,am force-stop,input,ls}
+      AGENT_LOG_DIR: /tmp/cpf-logs
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /dev/kvm:/dev/kvm
+
+volumes:
+  cpf_data:

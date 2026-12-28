@@ -1,0 +1,17 @@
+{
+  // CloudPhoneFarm in GitHub Codespaces: runs the control plane + dashboard
+  // (no emulators — real virtual phones still need a host with KVM).
+  "name": "CloudPhoneFarm",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },
+  "forwardPorts": [3000, 8000],
+  "portsAttributes": {
+    "3000": { "label": "CloudPhoneFarm dashboard", "onAutoForward": "openBrowser" },
+    "8000": { "label": "CloudPhoneFarm API docs", "onAutoForward": "silent" }
+  },
+  "postCreateCommand": "bash scripts/codespace-init.sh",
+  "postStartCommand": "bash scripts/codespace-start.sh"
+}

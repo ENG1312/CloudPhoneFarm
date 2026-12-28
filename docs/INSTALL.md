@@ -4,6 +4,8 @@
 
 Requirements: Docker Engine 24+, Docker Compose v2, `git` (or download the repository zip).
 
+> No Linux machine? You can run the control plane and dashboard inside **GitHub Codespaces** from a phone browser: see [CODESPACES.md](CODESPACES.md). Real virtual phones still need a Linux host with KVM.
+
 ```bash
 cp .env.example .env
 ./scripts/gen-secrets.sh

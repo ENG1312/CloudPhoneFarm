@@ -86,6 +86,18 @@ docker compose up -d --build
 
 Change the ports with `FRONTEND_PORT` / `BACKEND_PORT`. For internet-facing deployments put TLS in front (Caddy, Traefik, nginx) — see [docs/INSTALL.md](docs/INSTALL.md#production-notes).
 
+### No Linux machine? Run the control plane in GitHub Codespaces (works from a phone browser)
+
+GitHub Codespaces gives you a temporary Linux container with Docker, free for personal accounts within the monthly quota. Nothing to install on your side: the dashboard opens as a normal HTTPS web page in your phone browser.
+
+1. On GitHub (mobile browser): **Code → Codespaces → Create codespace on main**.
+2. Wait a few minutes for setup. The dev container creates `.env` with random secrets, builds and starts the stack, and prints the login file.
+3. Open the forwarded address for port **3000** (`https://<codespace-name>-3000.app.github.dev`), also listed under the **Ports** tab. That is the dashboard.
+4. The admin email is `admin@example.com`; the generated password is in the Codespace terminal: `cat ~/cpf-login.txt`.
+5. Idle Codespaces stop by themselves; when you reopen it the stack starts again automatically.
+
+**What Codespaces cannot do:** run the virtual phones. A Codespace has no `/dev/kvm` and no privileged kernel access, so neither the Android emulator nor Redroid can boot there. The dashboard works fully (users, groups, workflows, audit), but devices need a host agent running on a Linux machine with KVM. Step-by-step: [docs/CODESPACES.md](docs/CODESPACES.md).
+
 ---
 
 ## Add a virtual phone (emulator host)
